@@ -22,8 +22,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.hexcorp.futoshiki.ui.components.shared.FutoshikiTitle
 import com.hexcorp.futoshiki.ui.theme.FutoshikiColors
+import com.hexcorp.futoshiki.ui.theme.LocalAnimationsEnabled
 import com.hexcorp.futoshiki.ui.theme.LocalIsDark
 import com.hexcorp.futoshiki.ui.theme.PixelF
+import com.hexcorp.futoshiki.ui.theme.tweenOrSnap
 import androidx.compose.ui.graphics.graphicsLayer
 import com.hexcorp.futoshiki.ui.components.shared.BigButton
 import com.hexcorp.futoshiki.ui.components.shared.HelpPanel
@@ -51,23 +53,28 @@ fun LandingScreen(
     var selectedSize by remember { mutableIntStateOf(currentSize) }
     var selectedDifficulty by remember { mutableStateOf(currentDifficulty) }
     val isDark = LocalIsDark.current
+    val animationsEnabled = LocalAnimationsEnabled.current
 
     var entranceActive by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
-        val delayTime = if (skipEntranceAnimation) 300L else 1440L
+        val delayTime = when {
+            !animationsEnabled -> 0L
+            skipEntranceAnimation -> 300L
+            else -> 1440L
+        }
         delay(delayTime)
         entranceActive = false
     }
 
     val entranceProgress by animateFloatAsState(
         targetValue = if (entranceActive) 0f else 1f,
-        animationSpec = tween(400),
+        animationSpec = tweenOrSnap(400),
         label = "entranceProgress"
     )
 
     val entranceOffset by animateDpAsState(
         targetValue = if (entranceActive) 30.dp else 0.dp,
-        animationSpec = tween(400),
+        animationSpec = tweenOrSnap(400),
         label = "entranceOffset"
     )
 
@@ -146,7 +153,7 @@ fun LandingScreen(
                 val composition by com.airbnb.lottie.compose.rememberLottieComposition(com.airbnb.lottie.compose.LottieCompositionSpec.RawRes(com.hexcorp.futoshiki.R.raw.futo))
                 val progress by com.airbnb.lottie.compose.animateLottieCompositionAsState(
                     composition,
-                    isPlaying = isFirstLaunch,
+                    isPlaying = isFirstLaunch && animationsEnabled,
                     iterations = 1
                 )
                 val invertMatrix = floatArrayOf(
@@ -166,7 +173,7 @@ fun LandingScreen(
                 
                 com.airbnb.lottie.compose.LottieAnimation(
                     composition = composition,
-                    progress = { if (!isFirstLaunch) 1f else progress },
+                    progress = { if (!isFirstLaunch || !animationsEnabled) 1f else progress },
                     dynamicProperties = dynamicProperties,
                     modifier = Modifier
                         .fillMaxSize()
@@ -198,7 +205,7 @@ fun LandingScreen(
                         else -> "menu"
                     },
                     transitionSpec = {
-                        val duration = 200
+                        val duration = if (animationsEnabled) 200 else 0
                         fadeIn(tween(duration)).togetherWith(fadeOut(tween(duration)))
                     },
                     label = "landingContentTransition",
@@ -262,14 +269,18 @@ fun LandingScreen(
 
         AnimatedVisibility(
             visible = helpExpanded,
-            enter = fadeIn(tween(250)) + scaleIn(
-                animationSpec = spring(dampingRatio = 0.3f, stiffness = Spring.StiffnessMedium),
-                initialScale = 0.92f
-            ),
-            exit = fadeOut(tween(200)) + scaleOut(
-                animationSpec = spring(dampingRatio = 0.3f, stiffness = Spring.StiffnessMedium),
-                targetScale = 0.92f
-            ),
+            enter = if (animationsEnabled) {
+                fadeIn(tween(250)) + scaleIn(
+                    animationSpec = spring(dampingRatio = 0.3f, stiffness = Spring.StiffnessMedium),
+                    initialScale = 0.92f
+                )
+            } else EnterTransition.None,
+            exit = if (animationsEnabled) {
+                fadeOut(tween(200)) + scaleOut(
+                    animationSpec = spring(dampingRatio = 0.3f, stiffness = Spring.StiffnessMedium),
+                    targetScale = 0.92f
+                )
+            } else ExitTransition.None,
             modifier = Modifier.zIndex(10f)
         ) {
             Box(

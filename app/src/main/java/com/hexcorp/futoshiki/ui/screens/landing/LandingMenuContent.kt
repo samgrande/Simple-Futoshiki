@@ -112,7 +112,7 @@ fun LandingMenuContent(
                         )
                         Spacer(Modifier.height(buttonSpacing))
                         BigButton(
-                            label = "THEMES",
+                            label = "CUSTOMISATION",
                             onClick = onTheming,
                             isDark = isDark,
                             height = 64.dp

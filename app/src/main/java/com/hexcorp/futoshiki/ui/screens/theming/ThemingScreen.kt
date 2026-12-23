@@ -42,9 +42,13 @@ fun ThemingScreen(
     isDark: Boolean,
     customMonoAccent: Boolean,
     customDayNight: Boolean,
+    showMistakeCounter: Boolean,
+    animationsEnabled: Boolean,
     onThemeModeChange: (ThemeMode) -> Unit,
     onThemeChange: (AppTheme) -> Unit,
     onCustomThemeChange: (monoAccent: Boolean, dayNight: Boolean) -> Unit,
+    onShowMistakeCounterChange: (Boolean) -> Unit,
+    onAnimationsEnabledChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     scope: AnimatedVisibilityScope? = null
@@ -84,7 +88,7 @@ fun ThemingScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "T H E M E S",
+                text = "C U S T O M I S A T I O N",
                 fontSize = 13.sp,
                 fontFamily = PixelF,
                 fontWeight = FontWeight.SemiBold,
@@ -119,6 +123,46 @@ fun ThemingScreen(
                         }
                     } else Modifier)
             )
+
+            Spacer(Modifier.height(12.dp))
+
+            Column(
+                modifier = Modifier
+                    .width(280.dp)
+                    .then(if (scope != null) {
+                        with(scope) {
+                            Modifier.animateEnterExit(
+                                enter = slideInVertically(tween(600)) { -it * 2 } + fadeIn(tween(400)),
+                                exit = slideOutVertically(tween(600)) { -it * 2 } + fadeOut(tween(400))
+                            )
+                        }
+                    } else Modifier),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "S E T T I N G S",
+                    fontSize = 10.sp,
+                    fontFamily = PixelF,
+                    fontWeight = FontWeight.SemiBold,
+                    color = FutoshikiColors.onSurface().copy(alpha = 0.5f),
+                    letterSpacing = 3.sp
+                )
+                Spacer(Modifier.height(4.dp))
+                SettingPillRow(
+                    label = "MISTAKE COUNTER",
+                    isOn = showMistakeCounter,
+                    onToggle = onShowMistakeCounterChange,
+                    isDark = isDark,
+                    hint = "DEFEAT STILL APPLIES"
+                )
+                SettingPillRow(
+                    label = "SAMURAI EXPERIENCE",
+                    isOn = animationsEnabled,
+                    onToggle = onAnimationsEnabledChange,
+                    isDark = isDark,
+                    hint = "OFF DISABLES ANIMATIONS & TOP SCENE"
+                )
+            }
 
             Spacer(Modifier.weight(0.6f))
 

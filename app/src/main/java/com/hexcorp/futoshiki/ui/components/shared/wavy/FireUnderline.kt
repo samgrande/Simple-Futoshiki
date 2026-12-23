@@ -17,12 +17,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
+import com.hexcorp.futoshiki.ui.theme.LocalAnimationsEnabled
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 
 @Composable
 fun FireUnderline(width: Dp, height: Dp, modifier: Modifier, accent: Color) {
+    val animationsEnabled = LocalAnimationsEnabled.current
     val transition = rememberInfiniteTransition(label = "fire")
 
     // Slow rolling base — heavy, rage-like
@@ -44,6 +46,10 @@ fun FireUnderline(width: Dp, height: Dp, modifier: Modifier, accent: Color) {
         label = "pulse"
     )
 
+    val slowValue = if (animationsEnabled) slowPhase else 0f
+    val midValue = if (animationsEnabled) midPhase else 0f
+    val pulseValue = if (animationsEnabled) pulse else 0.8f
+
     Canvas(modifier = modifier.size(width, height).clipToBounds()) {
         val w = size.width
         val h = size.height
@@ -56,11 +62,11 @@ fun FireUnderline(width: Dp, height: Dp, modifier: Modifier, accent: Color) {
             for (i in 0..steps) {
                 val t = i.toFloat() / steps
                 val x = t * w
-                val v = abs(sin(t * 4f * PI.toFloat() - slowPhase * 2f * PI.toFloat()))
+                val v = abs(sin(t * 4f * PI.toFloat() - slowValue * 2f * PI.toFloat()))
                 val y = baseY - h * 0.28f * v
                 if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
-            drawPath(path, accent.copy(alpha = pulse * 0.30f), style = Stroke(width = 7f, cap = StrokeCap.Round))
+            drawPath(path, accent.copy(alpha = pulseValue * 0.30f), style = Stroke(width = 7f, cap = StrokeCap.Round))
         }
 
         // Layer 2: Main flame bodies — medium height, smooth arches
@@ -69,11 +75,11 @@ fun FireUnderline(width: Dp, height: Dp, modifier: Modifier, accent: Color) {
             for (i in 0..steps) {
                 val t = i.toFloat() / steps
                 val x = t * w
-                val v = abs(sin(t * 6f * PI.toFloat() - midPhase * 2f * PI.toFloat()))
+                val v = abs(sin(t * 6f * PI.toFloat() - midValue * 2f * PI.toFloat()))
                 val y = baseY - h * 0.58f * v
                 if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
-            drawPath(path, accent.copy(alpha = pulse * 0.65f), style = Stroke(width = 3f, cap = StrokeCap.Round))
+            drawPath(path, accent.copy(alpha = pulseValue * 0.65f), style = Stroke(width = 3f, cap = StrokeCap.Round))
         }
 
         // Layer 3: Flame tips — tall, sharp points (squared to narrow the peaks)
@@ -82,12 +88,12 @@ fun FireUnderline(width: Dp, height: Dp, modifier: Modifier, accent: Color) {
             for (i in 0..steps) {
                 val t = i.toFloat() / steps
                 val x = t * w
-                val raw = abs(sin(t * 7f * PI.toFloat() - midPhase * 2f * 2f * PI.toFloat()))
+                val raw = abs(sin(t * 7f * PI.toFloat() - midValue * 2f * 2f * PI.toFloat()))
                 val v = raw * raw  // squaring sharpens the tip
                 val y = baseY - h * 0.90f * v
                 if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
-            drawPath(path, accent.copy(alpha = pulse * 0.88f), style = Stroke(width = 2f, cap = StrokeCap.Round))
+            drawPath(path, accent.copy(alpha = pulseValue * 0.88f), style = Stroke(width = 2f, cap = StrokeCap.Round))
         }
     }
 }

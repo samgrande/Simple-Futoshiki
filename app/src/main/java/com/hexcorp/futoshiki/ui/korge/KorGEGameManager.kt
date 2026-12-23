@@ -35,6 +35,7 @@ class KorGEGameManager {
 
     var introFinished = false
     var isPaused = false
+    var animationsEnabled = true
     var gameWorld: GameWorld? = null
     var korgeAndroidView: android.view.View? = null
 

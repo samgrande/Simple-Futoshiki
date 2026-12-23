@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.hexcorp.futoshiki.ui.theme.FutoshikiColors
+import com.hexcorp.futoshiki.ui.theme.LocalAnimationsEnabled
 import com.hexcorp.futoshiki.ui.theme.Midorima
 import com.hexcorp.futoshiki.ui.theme.accentColor
 import com.hexcorp.futoshiki.ui.theme.LocalIsDark
@@ -38,6 +39,7 @@ fun CountdownOverlay(
 ) {
     val accent  = accentColor()
     val isDark  = LocalIsDark.current
+    val animationsEnabled = LocalAnimationsEnabled.current
 
     var label by remember { mutableStateOf("3") }
     var goneDone by remember { mutableStateOf(false) }
@@ -59,10 +61,14 @@ fun CountdownOverlay(
         }
     }
 
-    LaunchedEffect(ninjaRunning) {
-        if (ninjaRunning && !goneDone) {
-            // If forceFullCountdown is true, only show GO after minimum countdown time
-            if (forceFullCountdown) {
+    LaunchedEffect(ninjaRunning, animationsEnabled) {
+        // With animations disabled the KorGE scene is frozen and never signals
+        // "running", so treat it as running and rely on the minimum digit time.
+        val shouldRun = ninjaRunning || !animationsEnabled
+        if (shouldRun && !goneDone) {
+            // If forceFullCountdown is true (or animations are off), only show GO
+            // after the minimum countdown time so the pacing is preserved.
+            if (forceFullCountdown || !animationsEnabled) {
                 val elapsed = System.currentTimeMillis() - countdownStartedTime
                 if (elapsed < MIN_COUNTDOWN_MS) {
                     delay(MIN_COUNTDOWN_MS - elapsed)
@@ -103,7 +109,11 @@ fun CountdownOverlay(
         AnimatedContent(
             targetState  = label,
             transitionSpec = {
-                scaleIn(tween(200)) togetherWith scaleOut(tween(200))
+                if (animationsEnabled) {
+                    scaleIn(tween(200)) togetherWith scaleOut(tween(200))
+                } else {
+                    fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                }
             },
             label = "countdownLabel"
         ) { lbl ->
@@ -113,7 +123,7 @@ fun CountdownOverlay(
                 fontSize   = if (lbl == "GO!") 84.sp else 110.sp,
                 fontWeight = FontWeight.Normal,
                 color      = textColor,
-                modifier   = Modifier.scale(if (isGo) 1f else pulse)
+                modifier   = Modifier.scale(if (isGo || !animationsEnabled) 1f else pulse)
             )
         }
     }

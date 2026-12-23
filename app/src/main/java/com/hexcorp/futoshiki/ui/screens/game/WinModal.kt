@@ -45,11 +45,13 @@ import com.hexcorp.futoshiki.R
 import com.hexcorp.futoshiki.game.Difficulty
 import com.hexcorp.futoshiki.ui.components.shared.formatTimer
 import com.hexcorp.futoshiki.ui.theme.FutoshikiColors
+import com.hexcorp.futoshiki.ui.theme.LocalAnimationsEnabled
 import com.hexcorp.futoshiki.ui.theme.LocalIsDark
 import com.hexcorp.futoshiki.ui.theme.Midorima
 import com.hexcorp.futoshiki.ui.theme.PixelF
 import com.hexcorp.futoshiki.ui.theme.Yuji
 import com.hexcorp.futoshiki.ui.theme.accentColor
+import com.hexcorp.futoshiki.ui.theme.tweenOrSnap
 import kotlinx.coroutines.delay
 import java.io.File
 import java.io.FileOutputStream
@@ -136,6 +138,7 @@ fun CongratsView(
     val vibrator = remember { context.applicationContext.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator }
     val isDark = LocalIsDark.current
     val accent = accentColor()
+    val animationsEnabled = LocalAnimationsEnabled.current
 
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -173,7 +176,7 @@ fun CongratsView(
 
     val alpha by animateFloatAsState(
         targetValue = if (isExpanded) 0.2f else 1f,
-        animationSpec = tween(400),
+        animationSpec = tweenOrSnap(400),
         label = "congratsAlpha"
     )
 
@@ -214,8 +217,8 @@ fun CongratsView(
                     modifier = Modifier
                         .fillMaxWidth()
                         .graphicsLayer {
-                            translationX = if (isShaking) shakeAnim else 0f
-                            rotationZ = if (isShaking) shakeAnim * 0.5f else 0f
+                            translationX = if (isShaking && animationsEnabled) shakeAnim else 0f
+                            rotationZ = if (isShaking && animationsEnabled) shakeAnim * 0.5f else 0f
                         }
                         .clickable(
                             interactionSource = interactionSource,
@@ -336,7 +339,7 @@ fun DefeatView(
 
     val alpha by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (isExpanded) 0.2f else 1f,
-        animationSpec = tween(400),
+        animationSpec = tweenOrSnap(400),
         label = "defeatAlpha"
     )
 

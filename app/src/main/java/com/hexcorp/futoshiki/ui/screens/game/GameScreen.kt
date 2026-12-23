@@ -38,7 +38,9 @@ import com.hexcorp.futoshiki.game.Screen
 import com.hexcorp.futoshiki.ui.screens.pause.PauseOverlay
 import com.hexcorp.futoshiki.ui.components.shared.FutoshikiTitle
 import com.hexcorp.futoshiki.ui.theme.FutoshikiColors
+import com.hexcorp.futoshiki.ui.theme.LocalAnimationsEnabled
 import com.hexcorp.futoshiki.ui.theme.LocalIsDark
+import com.hexcorp.futoshiki.ui.theme.tweenOrSnap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
@@ -55,6 +57,7 @@ fun GameScreen(
     val errors    = state.errors
     val won       = state.won
     val gameKey   = state.gameKey
+    val animationsEnabled = LocalAnimationsEnabled.current
 
     val pillCenter = Offset(state.pillCenterX, state.pillCenterY)
     val pillOffset = Offset(state.pillOffsetX, state.pillOffsetY)
@@ -145,7 +148,7 @@ fun GameScreen(
         if (state.screen == Screen.PAUSE) {
             keepPauseOverlayVisible = true
         } else if (keepPauseOverlayVisible) {
-            delay(220)
+            delay(if (animationsEnabled) 220 else 0)
             keepPauseOverlayVisible = false
         }
     }
@@ -227,7 +230,7 @@ fun GameScreen(
         val gridTopSpaceTarget = if (isSmallScreen) 18.dp else 24.dp
         val gridTopSpace by animateDpAsState(
             targetValue = gridTopSpaceTarget,
-            animationSpec = tween(400),
+            animationSpec = tweenOrSnap(400),
             label = "gridTopSpace"
         )
 
@@ -246,7 +249,7 @@ fun GameScreen(
         // KorGE's uninitialized background color before assets are ready.
         val sceneCoverAlpha by androidx.compose.animation.core.animateFloatAsState(
             targetValue = if (sceneLoaded) 0f else 1f,
-            animationSpec = tween(900),
+            animationSpec = tweenOrSnap(900),
             label = "sceneCover"
         )
 
@@ -272,8 +275,8 @@ fun GameScreen(
                 // Solution overlay for the Ninja area
                 AnimatedVisibility(
                     visible = state.isSolved && !state.showCongrats,
-                    enter = fadeIn(tween(600)),
-                    exit = fadeOut(tween(400))
+                    enter = if (animationsEnabled) fadeIn(tween(600)) else EnterTransition.None,
+                    exit = if (animationsEnabled) fadeOut(tween(400)) else ExitTransition.None
                 ) {
                     val overlayBg = if (state.isDark) Color.Black.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.7f)
                     val overlayText = if (state.isDark) Color.White else Color.Black
@@ -326,15 +329,17 @@ fun GameScreen(
                 newGameExpanded -> 0.2f
                 else -> 1f
             },
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioLowBouncy,
-                stiffness = Spring.StiffnessLow
-            ),
+            animationSpec = if (animationsEnabled) {
+                spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessLow
+                )
+            } else snap(),
             label = "gridAlpha"
         )
         val gridScale by animateFloatAsState(
             targetValue = if (hideGameContent || showCountdown) 0.92f else 1f,
-            animationSpec = tween(300),
+            animationSpec = tweenOrSnap(300),
             label = "gridScale"
         )
 
@@ -510,8 +515,10 @@ fun GameScreen(
 
             AnimatedVisibility(
                 visible = !showCountdown && !state.isGenerating,
-                enter = fadeIn(tween(600, delayMillis = 500)) + 
-                        slideInVertically(tween(600, delayMillis = 500)) { it / 2 },
+                enter = if (animationsEnabled) {
+                    fadeIn(tween(600, delayMillis = 500)) +
+                        slideInVertically(tween(600, delayMillis = 500)) { it / 2 }
+                } else EnterTransition.None,
                 label = "footerEntrance",
                 modifier = with(gridBoxScope) { 
                     Modifier
@@ -555,8 +562,8 @@ fun GameScreen(
         // Countdown overlay at zIndex 1.5 — below KorGE (2f) so corgi is always visible
         AnimatedVisibility(
             visible = showCountdown,
-            enter = fadeIn(tween(200)),
-            exit = fadeOut(tween(180)),
+            enter = if (animationsEnabled) fadeIn(tween(200)) else EnterTransition.None,
+            exit = if (animationsEnabled) fadeOut(tween(180)) else ExitTransition.None,
             modifier = Modifier
                 .fillMaxSize()
                 .zIndex(1.5f)
@@ -574,7 +581,7 @@ fun GameScreen(
 
         // GameHeader lives in the outer BoxWithConstraints so it always renders above
         // the countdown overlay (which is inside the game content Box).
-        if (!hideGameContent) {
+        if (!hideGameContent && animationsEnabled) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

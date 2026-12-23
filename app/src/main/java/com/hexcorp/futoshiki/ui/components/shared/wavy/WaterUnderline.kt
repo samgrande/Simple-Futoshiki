@@ -17,15 +17,18 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
+import com.hexcorp.futoshiki.ui.theme.LocalAnimationsEnabled
 
 @Composable
 fun WaterUnderline(width: Dp, height: Dp, modifier: Modifier, accent: Color) {
+    val animationsEnabled = LocalAnimationsEnabled.current
     val transition = rememberInfiniteTransition(label = "water")
     val phase by transition.animateFloat(
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
         label = "water_phase"
     )
+    val phaseValue = if (animationsEnabled) phase else 0f
 
     Canvas(modifier = modifier.size(width, height).clipToBounds()) {
         val w = size.width
@@ -43,7 +46,7 @@ fun WaterUnderline(width: Dp, height: Dp, modifier: Modifier, accent: Color) {
             // Start one full period earlier so the left edge is always covered,
             // regardless of phaseShift. The wave tiles seamlessly since offsetX
             // shifts by exactly one period per animation loop.
-            val startX = -(phase * period) + phaseShift - period
+            val startX = -(phaseValue * period) + phaseShift - period
             val midY = h * midYRatio
 
             val path = Path()

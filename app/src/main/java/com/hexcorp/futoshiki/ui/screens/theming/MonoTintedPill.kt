@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.hexcorp.futoshiki.ui.theme.FutoshikiColors
 import com.hexcorp.futoshiki.ui.theme.PixelF
 import com.hexcorp.futoshiki.ui.theme.accentColor
+import com.hexcorp.futoshiki.ui.theme.tweenOrSnap
 import com.hexcorp.futoshiki.audio.Sound
 import com.hexcorp.futoshiki.audio.SoundManager
 
@@ -48,7 +49,7 @@ fun MonoTintedPill(
     val targetOffset = if (isTinted) indicatorWidth else 0.dp
     val animatedOffset by animateDpAsState(
         targetValue = targetOffset,
-        animationSpec = tween(durationMillis = 250),
+        animationSpec = tweenOrSnap(durationMillis = 250),
         label = "pillOffset"
     )
 

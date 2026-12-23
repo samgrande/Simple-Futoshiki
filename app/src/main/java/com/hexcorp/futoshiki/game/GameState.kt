@@ -7,6 +7,8 @@ import com.hexcorp.futoshiki.ui.theme.ThemeMode
 
 enum class Screen { LANDING, GAME, PAUSE, THEMING }
 
+const val MAX_MISTAKES = 6
+
 // ── UI State ──────────────────────────────────────────────────────────────────
 
 data class GameState(
@@ -44,5 +46,7 @@ data class GameState(
     val isCountdownActive: Boolean = false,
     val pauseCount: Int = 0,
     val pauseTimeMs: Long = 0L,
-    val isGenerating: Boolean = false
+    val isGenerating: Boolean = false,
+    val showMistakeCounter: Boolean = true,
+    val animationsEnabled: Boolean = true
 )

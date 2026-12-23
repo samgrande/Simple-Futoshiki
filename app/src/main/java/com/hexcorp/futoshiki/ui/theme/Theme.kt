@@ -126,6 +126,7 @@ fun accentColor(): Color = when (LocalAppTheme.current) {
 
 val LocalAppTheme = staticCompositionLocalOf { AppTheme.FIRE }
 val LocalIsDark = staticCompositionLocalOf { false }
+val LocalAnimationsEnabled = staticCompositionLocalOf { true }
 
 // ── Typography ───────────────────────────────────────────────────────────────
 
@@ -147,6 +148,7 @@ val Yuji = FontFamily(
 fun FutoshikiTheme(
     theme: AppTheme = AppTheme.FIRE,
     isDark: Boolean = false,
+    animationsEnabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -208,6 +210,7 @@ fun FutoshikiTheme(
     CompositionLocalProvider(
         LocalAppTheme provides theme,
         LocalIsDark provides isDark,
+        LocalAnimationsEnabled provides animationsEnabled,
         LocalContext provides themedContext
     ) {
         MaterialTheme(

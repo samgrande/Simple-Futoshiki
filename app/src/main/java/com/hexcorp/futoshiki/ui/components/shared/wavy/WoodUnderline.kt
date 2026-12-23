@@ -18,28 +18,31 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
+import com.hexcorp.futoshiki.ui.theme.LocalAnimationsEnabled
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 
 @Composable
 fun WoodUnderline(width: Dp, height: Dp, modifier: Modifier, accent: Color) {
+    val animationsEnabled = LocalAnimationsEnabled.current
     val transition = rememberInfiniteTransition(label = "wood")
     val phase by transition.animateFloat(
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Restart),
         label = "wood_phase"
     )
+    val phaseValue = if (animationsEnabled) phase else 0f
 
     Canvas(modifier = modifier.size(width, height).clipToBounds()) {
         val w = size.width
         val h = size.height
         val segW = w / 8f
         val period = segW * 2f
-        val offsetX = -(phase * period)
+        val offsetX = -(phaseValue * period)
 
         // Whole line gently bobs up and down like branches in a breeze
-        val sway = sin(phase * 2f * PI.toFloat()) * h * 0.1f
+        val sway = sin(phaseValue * 2f * PI.toFloat()) * h * 0.1f
         val baseY = h * 0.6f + sway
 
         val path = Path()
@@ -59,9 +62,9 @@ fun WoodUnderline(width: Dp, height: Dp, modifier: Modifier, accent: Color) {
         // Leaf particles drifting leftward above the wave
         val leafCount = 7
         for (i in 0 until leafCount) {
-            val t = ((i.toFloat() / leafCount) + phase) % 1f
+            val t = ((i.toFloat() / leafCount) + phaseValue) % 1f
             val leafX = t * (w + segW) - segW * 0.5f
-            val leafY = h * 0.1f + sin(i * 2.3f + phase * 2f * PI.toFloat()) * h * 0.18f
+            val leafY = h * 0.1f + sin(i * 2.3f + phaseValue * 2f * PI.toFloat()) * h * 0.18f
             drawCircle(
                 color = accent.copy(alpha = 0.38f),
                 radius = 3f,

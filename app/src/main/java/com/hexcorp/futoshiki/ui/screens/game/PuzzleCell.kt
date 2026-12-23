@@ -26,9 +26,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hexcorp.futoshiki.ui.theme.FutoshikiColors
+import com.hexcorp.futoshiki.ui.theme.LocalAnimationsEnabled
 import com.hexcorp.futoshiki.ui.theme.Midorima
 import com.hexcorp.futoshiki.ui.theme.accentColor
 import com.hexcorp.futoshiki.ui.theme.AnimationConstants
+import com.hexcorp.futoshiki.ui.theme.tweenOrSnap
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -56,16 +58,17 @@ fun PuzzleCell(
     val vibrator = remember { context.applicationContext.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator }
     val interactionSource = remember { MutableInteractionSource() }
     val scope = rememberCoroutineScope()
+    val animationsEnabled = LocalAnimationsEnabled.current
     var isShaking by remember { mutableStateOf(false) }
     var flashAlpha by remember { mutableStateOf(0f) }
     val animatedFlashAlpha by animateFloatAsState(
         targetValue = flashAlpha,
-        animationSpec = if (flashAlpha > 0f) tween(100) else tween(700),
+        animationSpec = tweenOrSnap(if (flashAlpha > 0f) 100 else 700),
         label = "flashAlpha"
     )
 
     LaunchedEffect(revealTrigger) {
-        if (revealTrigger > 0 && isGiven) {
+        if (revealTrigger > 0 && isGiven && animationsEnabled) {
             flashAlpha = 1.0f
             delay(150)
             flashAlpha = 0f
@@ -90,19 +93,19 @@ fun PuzzleCell(
         label = "shakeRot"
     )
 
-    val currentRotation = if (isShaking) shakeRotation else 0f
-    val currentOffsetX = if (isShaking) shakeRotation * 0.48f else 0f
-    val currentOffsetY = if (isShaking) shakeRotation * 0.48f else 0f
+    val currentRotation = if (isShaking && animationsEnabled) shakeRotation else 0f
+    val currentOffsetX = if (isShaking && animationsEnabled) shakeRotation * 0.48f else 0f
+    val currentOffsetY = if (isShaking && animationsEnabled) shakeRotation * 0.48f else 0f
 
     var triggered by remember(gameKey) { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        targetValue = if (triggered) 1f else 0.55f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 400f),
+        targetValue = if (triggered || !animationsEnabled) 1f else 0.55f,
+        animationSpec = if (animationsEnabled) spring(dampingRatio = 0.55f, stiffness = 400f) else snap(),
         label = "cellPop"
     )
     LaunchedEffect(gameKey) {
         triggered = false
-        delay(animDelay.toLong())
+        delay(if (animationsEnabled) animDelay.toLong() else 0L)
         triggered = true
     }
 
@@ -114,7 +117,7 @@ fun PuzzleCell(
         isRelated  -> FutoshikiColors.cellRelated()
         else       -> FutoshikiColors.cellDefault()
     }
-    val bg by androidx.compose.animation.animateColorAsState(targetBg, tween(150), label = "bg")
+    val bg by androidx.compose.animation.animateColorAsState(targetBg, tweenOrSnap(150), label = "bg")
 
     val targetBorderColor = when {
         hasError   -> FutoshikiColors.ErrorStroke
@@ -122,13 +125,13 @@ fun PuzzleCell(
         isGiven && animatedFlashAlpha > 0f -> accent.copy(alpha = animatedFlashAlpha)
         else       -> Color.Transparent
     }
-    val borderColor by androidx.compose.animation.animateColorAsState(targetBorderColor, tween(150), label = "borderColor")
+    val borderColor by androidx.compose.animation.animateColorAsState(targetBorderColor, tweenOrSnap(150), label = "borderColor")
 
     val targetBorderWidth = when {
         hasError || isSelected || (isGiven && animatedFlashAlpha > 0f) -> 2.2.dp
         else -> 0.dp
     }
-    val borderWidth by animateDpAsState(targetBorderWidth, tween(150), label = "borderWidth")
+    val borderWidth by animateDpAsState(targetBorderWidth, tweenOrSnap(150), label = "borderWidth")
 
     val textColor   = if (hasError) FutoshikiColors.ErrorStroke else FutoshikiColors.onSurface()
     val cornerRadius = sizeDp * 0.27f
@@ -139,7 +142,7 @@ fun PuzzleCell(
         isGiven && animatedFlashAlpha > 0f -> accent.copy(alpha = 0.5f * animatedFlashAlpha)
         else       -> Color(0x42000000)
     }
-    val shadowColor by androidx.compose.animation.animateColorAsState(targetShadowColor, tween(150), label = "shadowColor")
+    val shadowColor by androidx.compose.animation.animateColorAsState(targetShadowColor, tweenOrSnap(150), label = "shadowColor")
 
     Box(
         modifier = Modifier

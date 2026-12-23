@@ -32,6 +32,8 @@ class FutoshikiViewModel(application: Application) : AndroidViewModel(applicatio
         isDark = loadIsDark(),
         customMonoAccent = loadCustomMonoAccent(),
         customDayNight = loadCustomDayNight(),
+        showMistakeCounter = loadShowMistakeCounter(),
+        animationsEnabled = loadAnimationsEnabled(),
         size = loadSize(),
         difficulty = loadDifficulty()
     ))
@@ -88,6 +90,14 @@ class FutoshikiViewModel(application: Application) : AndroidViewModel(applicatio
 
     private fun loadCustomDayNight(): Boolean {
         return prefs.getBoolean("custom_day_night", false)
+    }
+
+    private fun loadShowMistakeCounter(): Boolean {
+        return prefs.getBoolean("show_mistake_counter", true)
+    }
+
+    private fun loadAnimationsEnabled(): Boolean {
+        return prefs.getBoolean("animations_enabled", true)
     }
 
     // ── New game ─────────────────────────────────────────────────────────────
@@ -190,8 +200,8 @@ class FutoshikiViewModel(application: Application) : AndroidViewModel(applicatio
         if (Log.isLoggable("FutoshikiDebug", Log.DEBUG)) Log.d("FutoshikiDebug", "inputNumber($num) at ($r,$c): solution=${st.puzzle.solution[r][c]}, isMistake=$isMistake, mistakes=$finalMistakeCount, rowComplete=$rowJustCompleted, colComplete=$colJustCompleted")
 
         val newNinjaScreenX = calculateNinjaScreenX(newGrid, st.size, st.puzzle.solution, finalMistakeCount)
-        // Defeat after 6 mistakes (not position-based)
-        val defeated = !won && finalMistakeCount >= 6
+        // Defeat after MAX_MISTAKES mistakes (not position-based)
+        val defeated = !won && finalMistakeCount >= MAX_MISTAKES
 
         korgeManager.updateNinjaScreenX(newNinjaScreenX)
 
@@ -387,6 +397,16 @@ class FutoshikiViewModel(application: Application) : AndroidViewModel(applicatio
     fun updateCustomDayNight(isNight: Boolean) {
         prefs.edit().putBoolean("custom_day_night", isNight).apply()
         _state.update { it.copy(customDayNight = isNight) }
+    }
+
+    fun updateShowMistakeCounter(show: Boolean) {
+        prefs.edit().putBoolean("show_mistake_counter", show).apply()
+        _state.update { it.copy(showMistakeCounter = show) }
+    }
+
+    fun updateAnimationsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("animations_enabled", enabled).apply()
+        _state.update { it.copy(animationsEnabled = enabled) }
     }
 
     // ── Solve (cheat) ────────────────────────────────────────────────────────

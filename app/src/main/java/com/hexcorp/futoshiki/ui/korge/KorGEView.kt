@@ -25,6 +25,7 @@ fun KorGEView(
     isSkyboxDark: Boolean,
     isPaused: Boolean = false,
     isMenuScreen: Boolean = false,
+    animationsEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val isAppDark = LocalIsDark.current
@@ -58,10 +59,14 @@ fun KorGEView(
 
                         addUpdater { dt ->
                             if (!manager.isPaused) {
+                                // Keep the state plumbing alive even when motion is off,
+                                // so re-enabling animations resumes cleanly.
                                 world.setSpeedMultiplier(manager.speedMultiplier.value)
                                 world.setDistanceMultiplier(manager.distanceMultiplier.value)
                                 world.setNinjaScreenX(manager.ninjaScreenX.value)
-                                world.update(dt.seconds, manager.aggression.value)
+                                if (manager.animationsEnabled) {
+                                    world.update(dt.seconds, manager.aggression.value)
+                                }
                             }
                         }
                     }
@@ -71,6 +76,7 @@ fun KorGEView(
         update = { _ ->
             manager.gameWorld?.updateTheme(isSkyboxDark, isAppDark, accentHex)
             manager.isPaused = isPaused
+            manager.animationsEnabled = animationsEnabled
             
             // Priority 1: Menu screen should always show idle, never game scenes
             if (isMenuScreen) {

@@ -17,9 +17,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
+import com.hexcorp.futoshiki.ui.theme.LocalAnimationsEnabled
 
 @Composable
 fun EarthUnderline(width: Dp, height: Dp, modifier: Modifier, accent: Color) {
+    val animationsEnabled = LocalAnimationsEnabled.current
     val transition = rememberInfiniteTransition(label = "earth")
     // Each layer has its own independent animation so it completes exactly one
     // period per loop — fractional speed multipliers on a shared phase caused each
@@ -40,6 +42,10 @@ fun EarthUnderline(width: Dp, height: Dp, modifier: Modifier, accent: Color) {
         label = "earth_bot"
     )
 
+    val topValue = if (animationsEnabled) phaseTop else 0f
+    val midValue = if (animationsEnabled) phaseMid else 0f
+    val botValue = if (animationsEnabled) phaseBot else 0f
+
     Canvas(modifier = modifier.size(width, height).clipToBounds()) {
         val w = size.width
         val h = size.height
@@ -49,9 +55,9 @@ fun EarthUnderline(width: Dp, height: Dp, modifier: Modifier, accent: Color) {
 
         // Three strata lines at different depths, each sliding at a different speed
         val strata = listOf(
-            Triple(0.22f, 0.60f, phaseTop),  // top layer   — slowest
-            Triple(0.50f, 0.42f, phaseMid),  // middle layer
-            Triple(0.78f, 0.28f, phaseBot),  // bottom layer — fastest (deepest flow)
+            Triple(0.22f, 0.60f, topValue),  // top layer   — slowest
+            Triple(0.50f, 0.42f, midValue),  // middle layer
+            Triple(0.78f, 0.28f, botValue),  // bottom layer — fastest (deepest flow)
         )
         for ((yRatio, alpha, layerPhase) in strata) {
             val offsetX = -(layerPhase * period)

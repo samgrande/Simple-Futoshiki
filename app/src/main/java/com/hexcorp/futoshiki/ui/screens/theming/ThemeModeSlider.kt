@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.hexcorp.futoshiki.R
 import com.hexcorp.futoshiki.ui.theme.AppTheme
 import com.hexcorp.futoshiki.ui.theme.FutoshikiColors
+import com.hexcorp.futoshiki.ui.theme.LocalAnimationsEnabled
 import com.hexcorp.futoshiki.ui.theme.PixelF
 import com.hexcorp.futoshiki.ui.theme.ThemeMode
 import com.hexcorp.futoshiki.audio.Sound
@@ -48,6 +49,7 @@ fun ThemeModeSlider(
     modifier: Modifier = Modifier
 ) {
     val modes = arrayOf(ThemeMode.AUTO, ThemeMode.DAY, ThemeMode.NIGHT)
+    val animationsEnabled = LocalAnimationsEnabled.current
 
     var width by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -62,11 +64,12 @@ fun ThemeModeSlider(
     
     // Rotation animation when dragging
     val rotation by animateFloatAsState(
-        targetValue = if (isDragging) 360f else 0f,
-        animationSpec = if (isDragging) {
-            infiniteRepeatable(tween(1000, easing = LinearEasing), RepeatMode.Restart)
-        } else {
-            tween(300)
+        targetValue = if (isDragging && animationsEnabled) 360f else 0f,
+        animationSpec = when {
+            isDragging && animationsEnabled ->
+                infiniteRepeatable(tween(1000, easing = LinearEasing), RepeatMode.Restart)
+            animationsEnabled -> tween(300)
+            else -> snap()
         },
         label = "shurikenRotation"
     )
@@ -75,7 +78,11 @@ fun ThemeModeSlider(
     LaunchedEffect(currentMode) {
         if (!isDragging) {
             val targetIndex = modes.indexOf(currentMode).coerceAtLeast(0)
-            animatableOffset.animateTo(targetIndex.toFloat(), tween(300))
+            if (animationsEnabled) {
+                animatableOffset.animateTo(targetIndex.toFloat(), tween(300))
+            } else {
+                animatableOffset.snapTo(targetIndex.toFloat())
+            }
         }
     }
 
@@ -117,14 +124,22 @@ fun ThemeModeSlider(
                             onModeChange(modes[targetIndex])
                             SoundManager.play(Sound.TOGGLE)
                             scope.launch {
-                                animatableOffset.animateTo(targetIndex.toFloat(), tween(200))
+                                if (animationsEnabled) {
+                                    animatableOffset.animateTo(targetIndex.toFloat(), tween(200))
+                                } else {
+                                    animatableOffset.snapTo(targetIndex.toFloat())
+                                }
                             }
                         },
                         onDragCancel = {
                             isDragging = false
                             scope.launch {
                                 val targetIndex = modes.indexOf(currentMode).coerceAtLeast(0)
-                                animatableOffset.animateTo(targetIndex.toFloat(), tween(200))
+                                if (animationsEnabled) {
+                                    animatableOffset.animateTo(targetIndex.toFloat(), tween(200))
+                                } else {
+                                    animatableOffset.snapTo(targetIndex.toFloat())
+                                }
                             }
                         }
                     ) { change, dragAmount ->

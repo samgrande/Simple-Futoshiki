@@ -1,8 +1,13 @@
 package com.hexcorp.futoshiki
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.database.ContentObserver
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import android.view.KeyEvent
 import android.widget.FrameLayout
 import androidx.activity.enableEdgeToEdge
@@ -32,6 +37,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hexcorp.futoshiki.game.FutoshikiViewModel
+import com.hexcorp.futoshiki.game.MAX_MISTAKES
 import com.hexcorp.futoshiki.game.Screen
 import com.hexcorp.futoshiki.audio.Sound
 import com.hexcorp.futoshiki.audio.SoundManager
@@ -105,6 +111,24 @@ fun FutoshikiApp(
     val systemDark = isSystemInDarkTheme()
     val scope = rememberCoroutineScope()
 
+    // In-app toggle AND the system "Remove animations" accessibility setting.
+    val context = LocalContext.current
+    var systemAnimationsEnabled by remember { mutableStateOf(ValueAnimator.areAnimatorsEnabled()) }
+    DisposableEffect(context) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                systemAnimationsEnabled = ValueAnimator.areAnimatorsEnabled()
+            }
+        }
+        context.contentResolver.registerContentObserver(
+            Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+            false,
+            observer
+        )
+        onDispose { context.contentResolver.unregisterContentObserver(observer) }
+    }
+    val animationsEnabled = state.animationsEnabled && systemAnimationsEnabled
+
     val isDark = when (state.themeMode) {
         ThemeMode.AUTO -> systemDark
         ThemeMode.DAY -> false
@@ -128,7 +152,7 @@ fun FutoshikiApp(
                 if (!landingEntrancePlayed) {
                     landingEntrancePlayed = true
                     val isInitialLaunch = previousScreen == null
-                    val delayTime = if (isInitialLaunch) 1700L else 300L
+                    val delayTime = if (!animationsEnabled) 0L else if (isInitialLaunch) 1700L else 300L
                     delay(delayTime)
                     landingEntranceDone = true
                 }
@@ -146,16 +170,17 @@ fun FutoshikiApp(
 
     var prevMistakeCount by remember { mutableIntStateOf(state.mistakeCount) }
     var showToast by remember { mutableStateOf(false) }
-    var toastMistakesRemaining by remember { mutableIntStateOf(6) }
+    var toastMistakesRemaining by remember { mutableIntStateOf(MAX_MISTAKES) }
 
-    LaunchedEffect(state.mistakeCount, state.gameKey) {
-        if (state.mistakeCount > prevMistakeCount) {
-            val remaining = 6 - state.mistakeCount
+    LaunchedEffect(state.mistakeCount, state.gameKey, state.showMistakeCounter) {
+        if (state.showMistakeCounter && state.mistakeCount > prevMistakeCount) {
+            val remaining = MAX_MISTAKES - state.mistakeCount
             if (remaining > 0) {
                 toastMistakesRemaining = remaining
                 showToast = true
             }
         }
+        if (!state.showMistakeCounter) showToast = false
         prevMistakeCount = state.mistakeCount
     }
 
@@ -181,7 +206,8 @@ fun FutoshikiApp(
 
     FutoshikiTheme(
         theme = state.theme,
-        isDark = isDark
+        isDark = isDark,
+        animationsEnabled = animationsEnabled
     ) {
         var mainContainerCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
         BoxWithConstraints(modifier = Modifier.fillMaxSize().onGloballyPositioned { mainContainerCoords = it }) {
@@ -201,18 +227,21 @@ fun FutoshikiApp(
                     .height(korgeHeight)
                     .zIndex(5f)
             ) {
-                KorGEView(
-                    manager = vm.korgeManager,
-                    isSkyboxDark = isSkyboxDark,
-                    isPaused = isPaused,
-                    isMenuScreen = isLanding,
-                    modifier = Modifier.fillMaxSize()
-                )
+                if (animationsEnabled) {
+                    KorGEView(
+                        manager = vm.korgeManager,
+                        isSkyboxDark = isSkyboxDark,
+                        isPaused = isPaused,
+                        isMenuScreen = isLanding || state.screen == Screen.THEMING,
+                        animationsEnabled = animationsEnabled,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
 
                 AnimatedVisibility(
                     visible = showCover,
                     enter = EnterTransition.None,
-                    exit = fadeOut(animationSpec = tween(600))
+                    exit = if (animationsEnabled) fadeOut(animationSpec = tween(600)) else ExitTransition.None
                 ) {
                     Box(
                         modifier = Modifier
@@ -233,7 +262,7 @@ fun FutoshikiApp(
                 // Timer pill - rendered here so it appears above the KorGE AndroidView
                 // zIndex(15f) to stay above pause dim overlay (zIndex 10f)
                 if ((isGame || isPaused) && !state.isSolved && !state.showDefeat && !state.showCongrats) {
-                    val gameTimerColor = if (state.customMonoAccent && isDark) Color.White else Color.Black
+                    val gameTimerColor = if (isDark && (!animationsEnabled || state.customMonoAccent)) Color.White else Color.Black
                     CompositionLocalProvider(LocalIsDark provides LocalIsDark.current) {
                         Box(
                             modifier = Modifier
@@ -305,7 +334,12 @@ fun FutoshikiApp(
                 // Pause overlay - dim + PAUSED text on top of korge
                 if (state.screen == Screen.PAUSE) {
                     val useSolidBg = state.showConfirmQuit || state.showConfirmNewGame || state.showHelp
-                    val bgColor = if (useSolidBg) FutoshikiColors.background() else if (isDark) Color.Black.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.5f)
+                    val bgColor = when {
+                        !animationsEnabled -> Color.Transparent
+                        useSolidBg -> FutoshikiColors.background()
+                        isDark -> Color.Black.copy(alpha = 0.5f)
+                        else -> Color.White.copy(alpha = 0.5f)
+                    }
                     val textColor = if (isDark) Color.White else Color.Black
                     Box(
                         modifier = Modifier
@@ -327,7 +361,8 @@ fun FutoshikiApp(
 
                 // Solution overlay - dim + SOLUTION text on top of korge
                 if (state.screen == Screen.GAME && state.isSolved && !state.showCongrats) {
-                    val dimColor = if (isDark) Color.Black.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.7f)
+                    val dimColor = if (!animationsEnabled) Color.Transparent
+                        else if (isDark) Color.Black.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.7f)
                     val textColor = if (isDark) Color.White else Color.Black
                     Box(
                         modifier = Modifier
@@ -352,7 +387,9 @@ fun FutoshikiApp(
             AnimatedContent(
                 targetState = state.screen,
                 transitionSpec = {
-                    if (targetState == Screen.GAME && initialState == Screen.LANDING) {
+                    if (!animationsEnabled) {
+                        fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                    } else if (targetState == Screen.GAME && initialState == Screen.LANDING) {
                         // Instant switch for seamless korge, content handles its own entrance
                         fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                     } else if ((targetState == Screen.GAME && initialState == Screen.PAUSE) ||
@@ -417,12 +454,16 @@ fun FutoshikiApp(
                                 isDark = isDark,
                                 customMonoAccent = state.customMonoAccent,
                                 customDayNight = state.customDayNight,
+                                showMistakeCounter = state.showMistakeCounter,
+                                animationsEnabled = state.animationsEnabled,
                                 onThemeModeChange = { mode -> vm.updateThemeMode(mode) },
                                 onThemeChange = { theme -> vm.updateTheme(theme) },
                                 onCustomThemeChange = { monoAccent, dayNight ->
                                     vm.updateCustomMonoAccent(monoAccent)
                                     vm.updateCustomDayNight(dayNight)
                                 },
+                                onShowMistakeCounterChange = { vm.updateShowMistakeCounter(it) },
+                                onAnimationsEnabledChange = { vm.updateAnimationsEnabled(it) },
                                 onBack = { vm.backFromTheming() },
                                 modifier = Modifier.fillMaxSize(),
                                 scope = this@AnimatedContent
@@ -433,9 +474,9 @@ fun FutoshikiApp(
             }
 
             AnimatedVisibility(
-                visible = showToast,
-                enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
+                visible = showToast && state.showMistakeCounter,
+                enter = if (animationsEnabled) slideInVertically(initialOffsetY = { -it }) + fadeIn() else EnterTransition.None,
+                exit = if (animationsEnabled) slideOutVertically(targetOffsetY = { -it }) + fadeOut() else ExitTransition.None,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
