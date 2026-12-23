@@ -44,6 +44,7 @@ import com.hexcorp.futoshiki.audio.SoundManager
 import com.hexcorp.futoshiki.ui.screens.game.GameScreen
 import com.hexcorp.futoshiki.ui.screens.game.shareScreenshot
 import com.hexcorp.futoshiki.ui.screens.landing.LandingScreen
+import com.hexcorp.futoshiki.ui.screens.landing.landingTips
 import com.hexcorp.futoshiki.ui.screens.theming.ThemingScreen
 import com.hexcorp.futoshiki.ui.theme.FutoshikiTheme
 import com.hexcorp.futoshiki.ui.theme.ThemeMode
@@ -145,10 +146,14 @@ fun FutoshikiApp(
     var previousScreen by remember { mutableStateOf<Screen?>(null) }
     var landingEntrancePlayed by remember { mutableStateOf(false) }
     var landingEntranceDone by remember { mutableStateOf(false) }
+    var landingTipIndex by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(state.screen) {
         when (state.screen) {
             Screen.LANDING -> {
+                if (previousScreen != null) {
+                    landingTipIndex = (landingTipIndex + 1) % landingTips.size
+                }
                 if (!landingEntrancePlayed) {
                     landingEntrancePlayed = true
                     val isInitialLaunch = previousScreen == null
@@ -163,6 +168,15 @@ fun FutoshikiApp(
             }
         }
         previousScreen = state.screen
+    }
+
+    // Rotate the landing tip every 30 seconds while on the menu.
+    LaunchedEffect(state.screen) {
+        if (state.screen != Screen.LANDING) return@LaunchedEffect
+        while (true) {
+            delay(30_000L)
+            landingTipIndex = (landingTipIndex + 1) % landingTips.size
+        }
     }
 
     val showCover = state.screen == Screen.LANDING && !landingEntranceDone
@@ -435,7 +449,8 @@ fun FutoshikiApp(
                                 scope = this@AnimatedContent,
                                 onSizeSave = { vm.saveSizePreference(it) },
                                 onDifficultySave = { vm.saveDifficultyPreference(it) },
-                                skipEntranceAnimation = !isInitialLaunch
+                                skipEntranceAnimation = !isInitialLaunch,
+                                tipIndex = landingTipIndex
                             )
                         }
 

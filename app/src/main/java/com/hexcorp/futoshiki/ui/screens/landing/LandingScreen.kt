@@ -17,6 +17,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -44,7 +47,8 @@ fun LandingScreen(
     scope: AnimatedVisibilityScope? = null,
     onSizeSave: (Int) -> Unit = {},
     onDifficultySave: (Difficulty) -> Unit = {},
-    skipEntranceAnimation: Boolean = false
+    skipEntranceAnimation: Boolean = false,
+    tipIndex: Int = 0
 ) {
     var showConfirmQuit by remember { mutableStateOf(false) }
     var startExpanded by remember { mutableStateOf(false) }
@@ -54,6 +58,7 @@ fun LandingScreen(
     var selectedDifficulty by remember { mutableStateOf(currentDifficulty) }
     val isDark = LocalIsDark.current
     val animationsEnabled = LocalAnimationsEnabled.current
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
 
     var entranceActive by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
@@ -237,6 +242,7 @@ fun LandingScreen(
                             helpExpanded = false
                         },
                         onHideConfirmQuit = { showConfirmQuit = false },
+                        tipIndex = tipIndex,
                         isSmallScreen = isSmallScreen
                     )
                 }
@@ -258,11 +264,19 @@ fun LandingScreen(
                         }
                     } else Modifier)
             ) {
+                val footerText = buildAnnotatedString {
+                    append("Made with ")
+                    withStyle(SpanStyle(fontSize = 9.6f.sp)) { append("🤍") }
+                    append(" by HeX")
+                }
                 Text(
-                    text = "Made with love by @HeX",
+                    text = footerText,
                     fontSize = 12.sp,
                     color = Color(0xFF888888),
-                    fontFamily = PixelF
+                    fontFamily = PixelF,
+                    modifier = Modifier.clickable {
+                        uriHandler.openUri("https://github.com/samgrande")
+                    }
                 )
             }
         }
