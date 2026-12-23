@@ -9,7 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
@@ -25,32 +25,38 @@ import kotlin.math.sin
 @Composable
 fun FireUnderline(width: Dp, height: Dp, modifier: Modifier, accent: Color) {
     val animationsEnabled = LocalAnimationsEnabled.current
-    val transition = rememberInfiniteTransition(label = "fire")
+    val transition = if (animationsEnabled) rememberInfiniteTransition(label = "fire") else null
 
     // Slow rolling base — heavy, rage-like
-    val slowPhase by transition.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart),
-        label = "slow"
-    )
+    val slowPhase: State<Float>? = if (transition != null) {
+        transition.animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Restart),
+            label = "slow"
+        )
+    } else null
     // Mid flame bodies
-    val midPhase by transition.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Restart),
-        label = "mid"
-    )
+    val midPhase: State<Float>? = if (transition != null) {
+        transition.animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Restart),
+            label = "mid"
+        )
+    } else null
     // Slow rage pulse — fire breathes, not flickers
-    val pulse by transition.animateFloat(
-        initialValue = 0.55f, targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Reverse),
-        label = "pulse"
-    )
-
-    val slowValue = if (animationsEnabled) slowPhase else 0f
-    val midValue = if (animationsEnabled) midPhase else 0f
-    val pulseValue = if (animationsEnabled) pulse else 0.8f
+    val pulsePhase: State<Float>? = if (transition != null) {
+        transition.animateFloat(
+            initialValue = 0.55f, targetValue = 1.0f,
+            animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Reverse),
+            label = "pulse"
+        )
+    } else null
 
     Canvas(modifier = modifier.size(width, height).clipToBounds()) {
+        val slowValue = slowPhase?.value ?: 0f
+        val midValue = midPhase?.value ?: 0f
+        val pulseValue = pulsePhase?.value ?: 0.8f
+
         val w = size.width
         val h = size.height
         val baseY = h * 0.72f

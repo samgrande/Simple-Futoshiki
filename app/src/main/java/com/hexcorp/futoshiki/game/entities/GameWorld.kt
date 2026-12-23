@@ -18,6 +18,7 @@ class GameWorld(
 
     private lateinit var ninja: NinjaEntity
     private lateinit var dragon: DragonEntity
+    private lateinit var sky: SolidRect
     private val layers = mutableListOf<ParallaxLayer>()
 
     lateinit var sitSprite: Bitmap
@@ -65,6 +66,7 @@ class GameWorld(
             y = 0.0
             zIndex = -10.0
         }
+        sky = bg
         addChild(bg)
 
         // 1. Setup Parallax Layers
@@ -186,9 +188,7 @@ class GameWorld(
             }
         } else Colors["#f5f2f2"]
         
-        children.firstOrNull { it is SolidRect }?.let { 
-            (it as SolidRect).color = skyColor
-        }
+        if (::sky.isInitialized) sky.color = skyColor
         
         // Note: Views.clearColor is harder to reach from here without the Views context,
         // but the SolidRect covers the background anyway.
@@ -372,9 +372,7 @@ class GameWorld(
         layers.forEach { it.update(ninja.x, dt, actualCloudDrift) }
         
         // Keep sky background roughly centered on ninja
-        children.firstOrNull { it is SolidRect }?.let { 
-            it.x = ninja.x 
-        }
+        sky.x = ninja.x
     }
 }
 

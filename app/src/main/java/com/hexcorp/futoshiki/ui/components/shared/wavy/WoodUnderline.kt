@@ -9,7 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -26,15 +26,17 @@ import kotlin.math.sin
 @Composable
 fun WoodUnderline(width: Dp, height: Dp, modifier: Modifier, accent: Color) {
     val animationsEnabled = LocalAnimationsEnabled.current
-    val transition = rememberInfiniteTransition(label = "wood")
-    val phase by transition.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Restart),
-        label = "wood_phase"
-    )
-    val phaseValue = if (animationsEnabled) phase else 0f
+    val transition = if (animationsEnabled) rememberInfiniteTransition(label = "wood") else null
+    val phase: State<Float>? = if (transition != null) {
+        transition.animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(1800, easing = LinearEasing), RepeatMode.Restart),
+            label = "wood_phase"
+        )
+    } else null
 
     Canvas(modifier = modifier.size(width, height).clipToBounds()) {
+        val phaseValue = phase?.value ?: 0f
         val w = size.width
         val h = size.height
         val segW = w / 8f

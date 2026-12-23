@@ -9,7 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
@@ -22,31 +22,37 @@ import com.hexcorp.futoshiki.ui.theme.LocalAnimationsEnabled
 @Composable
 fun EarthUnderline(width: Dp, height: Dp, modifier: Modifier, accent: Color) {
     val animationsEnabled = LocalAnimationsEnabled.current
-    val transition = rememberInfiniteTransition(label = "earth")
+    val transition = if (animationsEnabled) rememberInfiniteTransition(label = "earth") else null
     // Each layer has its own independent animation so it completes exactly one
     // period per loop — fractional speed multipliers on a shared phase caused each
     // layer to shift by a non-integer number of periods, making the restart visible.
-    val phaseTop by transition.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(6400, easing = LinearEasing), RepeatMode.Restart),
-        label = "earth_top"
-    )
-    val phaseMid by transition.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(4267, easing = LinearEasing), RepeatMode.Restart),
-        label = "earth_mid"
-    )
-    val phaseBot by transition.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(3200, easing = LinearEasing), RepeatMode.Restart),
-        label = "earth_bot"
-    )
-
-    val topValue = if (animationsEnabled) phaseTop else 0f
-    val midValue = if (animationsEnabled) phaseMid else 0f
-    val botValue = if (animationsEnabled) phaseBot else 0f
+    val phaseTop: State<Float>? = if (transition != null) {
+        transition.animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(6400, easing = LinearEasing), RepeatMode.Restart),
+            label = "earth_top"
+        )
+    } else null
+    val phaseMid: State<Float>? = if (transition != null) {
+        transition.animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(4267, easing = LinearEasing), RepeatMode.Restart),
+            label = "earth_mid"
+        )
+    } else null
+    val phaseBot: State<Float>? = if (transition != null) {
+        transition.animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(3200, easing = LinearEasing), RepeatMode.Restart),
+            label = "earth_bot"
+        )
+    } else null
 
     Canvas(modifier = modifier.size(width, height).clipToBounds()) {
+        val topValue = phaseTop?.value ?: 0f
+        val midValue = phaseMid?.value ?: 0f
+        val botValue = phaseBot?.value ?: 0f
+
         val w = size.width
         val h = size.height
         val segW = w / 4f   // Wide, slow segments for a heavy, earthy feel

@@ -179,22 +179,24 @@ fun FutoshikiTheme(
         AppTheme.WOOD  -> FutoshikiColors.WoodAccent
     }
 
-    val colorScheme = if (isDark) {
-        darkColorScheme(
-            background = Color.Transparent,
-            surface = FutoshikiColors.SurfaceDark,
-            primary = accent,
-            onPrimary = Color.White,
-            onSurface = FutoshikiColors.OnSurfaceDark,
-        )
-    } else {
-        lightColorScheme(
-            background = Color.Transparent,
-            surface = FutoshikiColors.Surface,
-            primary = accent,
-            onPrimary = Color.White,
-            onSurface = FutoshikiColors.OnSurface,
-        )
+    val colorScheme = remember(isDark, accent) {
+        if (isDark) {
+            darkColorScheme(
+                background = Color.Transparent,
+                surface = FutoshikiColors.SurfaceDark,
+                primary = accent,
+                onPrimary = Color.White,
+                onSurface = FutoshikiColors.OnSurfaceDark,
+            )
+        } else {
+            lightColorScheme(
+                background = Color.Transparent,
+                surface = FutoshikiColors.Surface,
+                primary = accent,
+                onPrimary = Color.White,
+                onSurface = FutoshikiColors.OnSurface,
+            )
+        }
     }
 
     val view = LocalView.current

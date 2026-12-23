@@ -13,7 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -84,18 +84,19 @@ fun CountdownOverlay(
         }
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val pulse by infiniteTransition.animateFloat(
-        initialValue  = 1f,
-        targetValue   = 1.07f,
-        animationSpec = infiniteRepeatable(
-            animation  = tween(380, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse"
-    )
-
     val isGo  = label == "GO!"
+    val pulseState = if (!isGo && animationsEnabled) {
+        val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+        infiniteTransition.animateFloat(
+            initialValue  = 1f,
+            targetValue   = 1.07f,
+            animationSpec = infiniteRepeatable(
+                animation  = tween(380, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "pulse"
+        )
+    } else null
     val textColor = when {
         isGo   -> accent
         isDark -> Color.White
@@ -123,7 +124,11 @@ fun CountdownOverlay(
                 fontSize   = if (lbl == "GO!") 84.sp else 110.sp,
                 fontWeight = FontWeight.Normal,
                 color      = textColor,
-                modifier   = Modifier.scale(if (isGo || !animationsEnabled) 1f else pulse)
+                modifier   = Modifier.graphicsLayer {
+                    val s = pulseState?.value ?: 1f
+                    scaleX = s
+                    scaleY = s
+                }
             )
         }
     }

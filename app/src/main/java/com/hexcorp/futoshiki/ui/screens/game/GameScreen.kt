@@ -144,6 +144,16 @@ fun GameScreen(
     val isPaused = state.screen == Screen.PAUSE
     val hideGameContent = state.screen != Screen.GAME
 
+    // Stable callbacks so the board / number pad can skip recomposition on timer ticks.
+    val canInputBoard = !state.isSolved && !state.won
+    val onCellTap: (Int, Int) -> Unit = remember(viewModel, canInputBoard) {
+        { r, c -> if (canInputBoard) viewModel.selectCell(r, c) }
+    }
+    val onCellClear: (Int, Int) -> Unit = remember(viewModel, canInputBoard) {
+        { r, c -> if (canInputBoard) viewModel.clearCell(r, c) }
+    }
+    val onNumber: (Int) -> Unit = remember(viewModel) { { viewModel.inputNumber(it) } }
+
     LaunchedEffect(state.screen) {
         if (state.screen == Screen.PAUSE) {
             keepPauseOverlayVisible = true
@@ -443,8 +453,8 @@ fun GameScreen(
                                 arrowSlotDp  = arrowSlotDp,
                                 gameKey      = boardKey,
                                 isSolved     = state.isSolved || state.won,
-                                onCellTap    = { r, c -> if (!state.isSolved && !state.won) viewModel.selectCell(r, c) },
-                                onCellClear  = { r, c -> if (!state.isSolved && !state.won) viewModel.clearCell(r, c) },
+                                onCellTap    = onCellTap,
+                                onCellClear  = onCellClear,
                                 modifier     = Modifier.padding(horizontal = hPad)
                             )
                         }
@@ -486,7 +496,7 @@ fun GameScreen(
                                 size         = size,
                                 buttonSizeDp = numpadBtnDp,
                                 spacingDp    = numpadSpacing,
-                                onNumber     = { viewModel.inputNumber(it) },
+                                onNumber     = onNumber,
                                 modifier     = Modifier.padding(horizontal = numpadHPad).graphicsLayer { alpha = gridAlpha }
                             )
                         }

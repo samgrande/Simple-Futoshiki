@@ -53,13 +53,19 @@ fun generateSolution(size: Int, rng: Random = Random.Default): List<List<Int>> {
 
 fun countSolutions(initial: List<List<Int>>, constraints: List<Constraint>, size: Int, limit: Int = 2): Int {
     val grid = Array(size) { r -> IntArray(size) { c -> initial[r][c] } }
+    val constraintsByCell = Array(size) { Array(size) { mutableListOf<Constraint>() } }
+    for (cn in constraints) {
+        constraintsByCell[cn.r1][cn.c1].add(cn)
+        constraintsByCell[cn.r2][cn.c2].add(cn)
+    }
     var count = 0
 
     fun isValid(row: Int, col: Int, num: Int): Boolean {
         for (i in 0 until size) {
             if (grid[row][i] == num || grid[i][col] == num) return false
         }
-        for (cn in constraints) {
+        // Only constraints touching this cell can change when placing a value.
+        for (cn in constraintsByCell[row][col]) {
             val v1 = if (cn.r1 == row && cn.c1 == col) num else grid[cn.r1][cn.c1]
             val v2 = if (cn.r2 == row && cn.c2 == col) num else grid[cn.r2][cn.c2]
             if (v1 != 0 && v2 != 0) {
@@ -211,10 +217,11 @@ private fun tryFillLevel(
         }
 
         var exceeded = false
+        var currentFill = grid.sumOf { row -> row.count { it != 0 } }
         for ((r, c) in allCells.drop(fillCount)) {
             if (grid[r][c] == 0) {
                 grid[r][c] = solution[r][c]
-                val currentFill = grid.sumOf { row -> row.count { it != 0 } }
+                currentFill++
                 if (currentFill > maxFill) {
                     exceeded = true
                     break

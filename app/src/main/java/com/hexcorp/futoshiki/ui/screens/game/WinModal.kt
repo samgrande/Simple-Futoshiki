@@ -163,16 +163,19 @@ fun CongratsView(
         }
     }
 
-    val shakeTransition = rememberInfiniteTransition(label = "kanjiShake")
-    val shakeAnim by shakeTransition.animateFloat(
-        initialValue = -3f,
-        targetValue = 3f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(50, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "shake"
-    )
+    // Only run the shake clock while the kanji is actually shaking.
+    val shakeAnim = if (isShaking && animationsEnabled) {
+        val shakeTransition = rememberInfiniteTransition(label = "kanjiShake")
+        shakeTransition.animateFloat(
+            initialValue = -3f,
+            targetValue = 3f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(50, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "shake"
+        )
+    } else null
 
     val alpha by animateFloatAsState(
         targetValue = if (isExpanded) 0.2f else 1f,
@@ -217,8 +220,9 @@ fun CongratsView(
                     modifier = Modifier
                         .fillMaxWidth()
                         .graphicsLayer {
-                            translationX = if (isShaking && animationsEnabled) shakeAnim else 0f
-                            rotationZ = if (isShaking && animationsEnabled) shakeAnim * 0.5f else 0f
+                            val shake = if (isShaking && animationsEnabled) shakeAnim?.value ?: 0f else 0f
+                            translationX = shake
+                            rotationZ = shake * 0.5f
                         }
                         .clickable(
                             interactionSource = interactionSource,

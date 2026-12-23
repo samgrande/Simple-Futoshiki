@@ -82,20 +82,19 @@ fun PuzzleCell(
         }
     }
 
-    val shakeTransition = rememberInfiniteTransition(label = "shake")
-    val shakeRotation by shakeTransition.animateFloat(
-        initialValue = -2.5f,
-        targetValue = 2.5f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(70, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "shakeRot"
-    )
-
-    val currentRotation = if (isShaking && animationsEnabled) shakeRotation else 0f
-    val currentOffsetX = if (isShaking && animationsEnabled) shakeRotation * 0.48f else 0f
-    val currentOffsetY = if (isShaking && animationsEnabled) shakeRotation * 0.48f else 0f
+    // Only run the shake clock while this cell is actually shaking.
+    val shakeRotation = if (isShaking && animationsEnabled) {
+        val shakeTransition = rememberInfiniteTransition(label = "shake")
+        shakeTransition.animateFloat(
+            initialValue = -2.5f,
+            targetValue = 2.5f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(70, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "shakeRot"
+        )
+    } else null
 
     var triggered by remember(gameKey) { mutableStateOf(false) }
     val scale by animateFloatAsState(
@@ -150,9 +149,10 @@ fun PuzzleCell(
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-                rotationZ = currentRotation
-                translationX = currentOffsetX
-                translationY = currentOffsetY
+                val shake = if (isShaking && animationsEnabled) shakeRotation?.value ?: 0f else 0f
+                rotationZ = shake
+                translationX = shake * 0.48f
+                translationY = shake * 0.48f
             }
             .then(
                 if (borderWidth > 0.dp) Modifier.border(borderWidth, borderColor, RoundedCornerShape(cornerRadius))
